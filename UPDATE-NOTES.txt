@@ -1,0 +1,32 @@
+CAXTON MD BOT - UPDATE: ADMIN-MANAGED BOT FEATURES
+===================================================
+
+What this update adds
+- In /admin there is a new "Bot features" section.
+- Create your own commands (text reply, picture, or web lookup) with no coding. They go live at once.
+- Switch any built-in command off for everyone (menu, help and contact always stay on).
+- New commands show up in .menu, .help and every user's dashboard.
+
+How to install (about 2 minutes)
+1. Stop the website: click the terminal running it and press Ctrl + C.
+2. Unzip this update. Open the folder "caxton-md-bot-update".
+3. Select EVERYTHING inside it and copy it into your existing "caxton-md-bot" folder
+   (the one that contains server.js). When asked, choose "Replace the files in the destination".
+   The files are:
+       server.js   bot.js   db.js   manager.js   safefetch.js   (safefetch.js is new)
+       public/admin.html   (goes into the "public" folder)
+       SETUP-GUIDE.md   COMMANDS.md   README.md
+4. Do NOT delete or replace these: ".env", the "data" folder, "node_modules", "package.json".
+   Your accounts, linked numbers and settings stay exactly as they are.
+5. You do NOT need to run "npm install" (no new libraries were added).
+6. Start the site again:  node server.js
+7. Log in as admin, open /admin and scroll to "Bot features".
+
+Check it worked
+- /admin shows a "Bot features" card with a "+ Add command" button.
+- Click "+ Add command", choose the example "Text: group rules", Save.
+- In WhatsApp ("Message yourself") send:  .menu   (you will see a new "Custom" section)  and then  .rules
+
+If something goes wrong
+- Copy the red error text from the terminal and send it to me.
+- To go back: copy your old files back (keep a copy of the folder before updating if you want an easy undo).

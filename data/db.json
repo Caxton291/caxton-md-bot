@@ -1,0 +1,22 @@
+{
+  "users": [
+    {
+      "id": "8e6f0cb0-8a63-4020-97a4-6f4a45161e5b",
+      "email": "caxtontechnologies291@gmail.com",
+      "emailKey": "caxtontechnologies291@gmail.com",
+      "hash": "$2a$11$oAJb7DGnfwX7kzajpsXPR.g0ZxK/BH8w6K05Jt0JHYsyTW3U8fC6W",
+      "verified": true,
+      "otp": null,
+      "numbers": [],
+      "consentAt": "2026-12-23T00:15:21.730Z",
+      "createdAt": "2026-12-23T00:15:21.730Z",
+      "verifiedAt": "2026-12-23T00:17:37.985Z",
+      "lastLoginAt": "2026-12-23T06:46:11.569Z"
+    }
+  ],
+  "banned": {
+    "emails": [],
+    "phones": []
+  },
+  "audit": []
+}
