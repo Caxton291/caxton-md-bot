@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caxton MD Bot</title>
+<meta name="description" content="Caxton MD Bot: link your WhatsApp numbers and control your bot. Chat, get services, stay connected.">
+<meta name="theme-color" content="#050b1f">
+<link rel="icon" type="image/png" href="/favicon-64.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<style>
+  :root {
+    --bg:#050b1f; --bg2:#0b1a42; --card:#0d1b3d; --card2:#10224d; --text:#eaf2ff; --muted:#93a8d1;
+    --brand:#1da1ff; --brand2:#00e0ff; --line:#1c3166; --ok:#25d366; --danger:#ff6b6b; --warn:#ffb020;
+    --shadow:0 10px 30px rgba(0,0,0,.35); color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#eef4ff; --bg2:#d9e7ff; --card:#ffffff; --card2:#f3f7ff; --text:#0b1a3a; --muted:#566a93;
+      --brand:#0a7de0; --brand2:#0099cc; --line:#d3e0f7; --ok:#14a44d; --danger:#d64545; --warn:#b97700;
+      --shadow:0 10px 30px rgba(20,60,130,.12); color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text);
+    background: radial-gradient(1000px 500px at 50% -120px, var(--bg2), var(--bg)) fixed, var(--bg);
+    min-height: 100vh; line-height: 1.45;
+  }
+  .hidden { display:none !important; }
+  h1,h2,h3 { margin:0; }
+  a { color: var(--brand2); }
+  small, .muted { color: var(--muted); }
+
+  /* ---------- controls ---------- */
+  input[type=text], input[type=email], input[type=password], input[type=tel], input[type=search] {
+    width:100%; padding: 12px 14px; border:1px solid var(--line); border-radius: 12px; background: var(--card2);
+    color: var(--text); font-size: 15px; outline: none;
+  }
+  input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent); }
+  label.l { display:block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  .btn {
+    cursor:pointer; border:0; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 700; color:#fff;
+    background: linear-gradient(135deg, var(--brand), var(--brand2)); width:100%; margin-top: 16px; transition: transform .05s, opacity .2s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity:.55; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--text); border:1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--danger); border:1px solid var(--danger); }
+  .btn.sm { width:auto; margin:0; padding: 8px 14px; font-size: 13px; }
+  .link { background:none; border:0; color: var(--brand2); cursor:pointer; font-size: 14px; padding: 6px; }
+  .link:disabled { color: var(--muted); cursor: default; }
+  .err { color: var(--danger); font-size: 14px; margin-top: 10px; min-height: 18px; }
+
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+  .sec { font-size: 18px; margin: 26px 0 12px; }
+  .badge { display:inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--card2); color: var(--muted); border:1px solid var(--line); }
+  .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, transparent); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .badge.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, transparent); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+  /* ---------- auth ---------- */
+  .auth-wrap { max-width: 440px; margin: 0 auto; padding: 28px 16px 40px; text-align:center; }
+  .hero-logo { width: 190px; height:190px; border-radius: 50%; box-shadow: 0 0 60px color-mix(in srgb, var(--brand) 45%, transparent); }
+  .tagline { color: var(--muted); margin: 14px 0 22px; letter-spacing: .3px; }
+  .auth-card { text-align:left; }
+  .tabs { display:flex; background: var(--card2); border:1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+  .tabs button { flex:1; border:0; background:transparent; color: var(--muted); padding: 10px; border-radius: 9px; font-weight:700; cursor:pointer; font-size: 14px; }
+  .tabs button.on { background: linear-gradient(135deg, var(--brand), var(--brand2)); color:#fff; }
+  .terms { display:flex; gap:10px; align-items:flex-start; font-size:12.5px; color: var(--muted); margin-top: 14px; }
+  .terms input { margin-top: 3px; accent-color: var(--brand); }
+  .otp-input { text-align:center; font-size: 30px; letter-spacing: 12px; font-weight: 700; padding: 14px 8px; }
+  .otp-actions { display:flex; justify-content:space-between; margin-top: 8px; }
+  .auth-contact { margin-top: 22px; font-size: 13px; color: var(--muted); }
+
+  /* ---------- app shell ---------- */
+  .bar {
+    position: sticky; top:0; z-index: 5; display:flex; align-items:center; justify-content:space-between; gap: 10px;
+    padding: 10px 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  }
+  .brand { display:flex; align-items:center; gap: 10px; min-width:0; }
+  .brand b { display:block; font-size: 15px; }
+  .brand small { font-size: 11px; }
+  .logo-sm { width: 42px; height: 42px; border-radius: 50%; border:1px solid var(--line); }
+  .who { display:flex; align-items:center; gap: 8px; min-width:0; }
+  .chip { max-width: 180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size: 12px; padding: 6px 10px; border:1px solid var(--line); border-radius: 99px; color: var(--muted); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 16px 30px; }
+
+  .welcome {
+    display:flex; align-items:center; gap: 16px; padding: 20px; border-radius: 20px; border:1px solid var(--line);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 22%, var(--card)), var(--card));
+  }
+  .welcome img { width: 74px; height:74px; border-radius:50%; flex:none; }
+  .welcome h1 { font-size: 20px; }
+  .welcome p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+  .stats { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .stat { padding: 14px; text-align:center; }
+  .stat b { display:block; font-size: 24px; color: var(--brand2); }
+  .stat span { font-size: 12px; color: var(--muted); }
+
+  /* ---------- number cards ---------- */
+  .num { margin-bottom: 12px; }
+  .num-head { display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap; }
+  .num-title { display:flex; align-items:center; gap: 10px; flex-wrap: wrap; }
+  .wa-dot { width: 12px; height: 12px; border-radius:50%; background: var(--muted); }
+  .num.connected .wa-dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .num-title b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .num-actions { display:flex; gap: 8px; }
+  .num-status { margin-top: 12px; font-size: 14px; }
+  .code { font-size: 34px; letter-spacing: 8px; font-weight: 800; text-align:center; padding: 14px; border:2px dashed var(--brand); border-radius: 14px; margin: 10px 0; color: var(--brand2); font-variant-numeric: tabular-nums; }
+  ol.steps { padding-left: 20px; color: var(--muted); font-size: 14px; margin: 8px 0; }
+  .panel { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .row { display:flex; align-items:center; justify-content:space-between; padding: 11px 0; border-bottom:1px solid var(--line); gap: 12px; }
+  .row:last-child { border-bottom:0; }
+  .row small { display:block; font-size: 12px; margin-top: 2px; }
+  .row .mini { width: 74px; text-align:center; padding: 8px; }
+  .switch { position:relative; width:46px; height:26px; flex:none; margin:0; }
+  .switch input { opacity:0; width:0; height:0; position:absolute; }
+  .slider { position:absolute; inset:0; background: var(--line); border-radius: 26px; transition:.2s; cursor:pointer; }
+  .slider:before { content:""; position:absolute; height:20px; width:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+  .switch input:checked + .slider { background: linear-gradient(135deg, var(--brand), var(--brand2)); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+
+  .empty { text-align:center; color: var(--muted); padding: 24px 16px; }
+  .add-row { display:flex; gap: 10px; }
+  .add-row .btn { width:auto; margin:0; white-space:nowrap; }
+
+  /* ---------- commands ---------- */
+  details.card summary { cursor:pointer; font-weight:700; font-size: 17px; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  details.card summary::-webkit-details-marker { display:none; }
+  details.card summary::after { content:"▾"; color: var(--muted); }
+  details[open].card summary::after { content:"▴"; }
+  .cmdcat { font-size:13px; font-weight:800; margin:18px 0 4px; color: var(--brand2); text-transform: uppercase; letter-spacing: .5px; }
+  .cmd { padding:8px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  .cmd code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:13px; word-break: break-word; color: var(--text); }
+  .cmd span { display:block; color: var(--muted); margin-top:2px; }
+
+  /* ---------- contact ---------- */
+  .contact { display:flex; gap: 16px; align-items:center; flex-wrap: wrap; justify-content: space-between; }
+  .contact h3 { font-size: 17px; }
+  .contact p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .contact-links { display:flex; gap: 8px; flex-wrap: wrap; }
+  .pill { text-decoration:none; color: var(--text); border:1px solid var(--line); background: var(--card2); padding: 9px 14px; border-radius: 99px; font-size: 14px; font-weight: 600; }
+  .pill.green { background: color-mix(in srgb, var(--ok) 18%, transparent); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+
+  footer { text-align:center; color: var(--muted); font-size: 12.5px; padding: 8px 16px 36px; }
+  #toast { position: fixed; left:50%; bottom: 24px; transform: translateX(-50%); background: var(--card); border:1px solid var(--line); padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); font-size: 14px; z-index: 20; max-width: 90vw; }
+  #toast.bad { border-color: var(--danger); color: var(--danger); }
+
+  @media (max-width: 520px) {
+    .chip { display:none; }
+    .stats { gap: 8px; }
+    .stat b { font-size: 20px; }
+    .welcome { padding: 16px; }
+    .welcome img { width: 56px; height: 56px; }
+    .add-row { flex-direction: column; }
+    .add-row .btn { width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================= LOGGED OUT ======================= -->
+<div id="authView" class="hidden">
+  <div class="auth-wrap">
+    <img class="hero-logo" src="/logo.png" alt="Caxton MD Bot logo">
+    <p class="tagline" id="tagline">Chat • Get Services • Stay Connected</p>
+
+    <div class="card auth-card">
+      <div id="stepForm">
+        <div class="tabs">
+          <button id="tabLogin" type="button" class="on">Log in</button>
+          <button id="tabSignup" type="button">Create account</button>
+        </div>
+        <label class="l" for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+        <label class="l" for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+        <div id="termsBox" class="terms hidden">
+          <input id="consent" type="checkbox">
+          <label for="consent">I understand this service connects to my WhatsApp as a linked device and can read my chats, statuses and deleted messages to run the features I turn on. WhatsApp may restrict accounts that use unofficial tools, and I use this at my own risk. I'll use a real email, and only one account per email is allowed.</label>
+        </div>
+        <button id="authBtn" type="button" class="btn">Log in</button>
+        <div id="authErr" class="err"></div>
+      </div>
+
+      <div id="stepOtp" class="hidden">
+        <h2 style="font-size:20px">Check your email</h2>
+        <p class="muted" style="margin:6px 0 14px;font-size:14px">We sent a 6-digit code to <b id="otpEmail" style="color:var(--text)"></b>. It expires in 10 minutes. Check your spam folder too.</p>
+        <input id="otp" type="text" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+        <button id="verifyBtn" type="button" class="btn">Verify and continue</button>
+        <div class="otp-actions">
+          <button id="resendBtn" type="button" class="link">Resend code</button>
+          <button id="changeEmailBtn" type="button" class="link">Use a different email</button>
+        </div>
+        <div id="otpErr" class="err"></div>
+      </div>
+    </div>
+    <div class="auth-contact" id="authContact"></div>
+  </div>
+</div>
+
+<!-- ======================= LOGGED IN ======================= -->
+<div id="appView" class="hidden">
+  <header class="bar">
+    <div class="brand">
+      <img class="logo-sm" src="/logo.png" alt="Caxton MD Bot">
+      <div><b>Caxton MD Bot</b><small>Dashboard</small></div>
+    </div>
+    <div class="who">
+      <span id="who" class="chip"></span>
+      <a id="adminLink" href="/admin" class="btn ghost sm hidden" style="text-decoration:none;display:inline-block">Admin</a>
+      <button id="logoutBtn" type="button" class="btn ghost sm">Log out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="welcome">
+      <img src="/logo.png" alt="">
+      <div>
+        <h1>Welcome back 👋</h1>
+        <p>Link your WhatsApp numbers, switch features on or off, and control each bot from WhatsApp with <b id="menuHint">.menu</b>.</p>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="card stat"><b id="stNumbers">0</b><span>Numbers added</span></div>
+      <div class="card stat"><b id="stOnline">0</b><span>Connected now</span></div>
+      <div class="card stat"><b id="stFeatures">0</b><span>Features active</span></div>
+    </section>
+
+    <h2 class="sec">Your WhatsApp numbers</h2>
+    <div id="numbers"></div>
+    <div id="emptyBox" class="card empty hidden">No numbers yet. Add your first WhatsApp number below to get started.</div>
+
+    <div class="card" id="addCard">
+      <h3 style="font-size:16px">Link a new number</h3>
+      <p class="muted" style="margin:4px 0 12px;font-size:13.5px">Enter the WhatsApp number with its country code, digits only (Kenya: <b>2547XXXXXXXX</b>, no + and no leading 0). You'll get a code to enter in WhatsApp. <span id="slots"></span></p>
+      <div class="add-row">
+        <input id="phone" type="tel" inputmode="numeric" placeholder="2547XXXXXXXX">
+        <button id="addBtn" type="button" class="btn">Get pairing code</button>
+      </div>
+      <div id="addErr" class="err"></div>
+    </div>
+
+    <details class="card" id="cmdBox" style="margin-top:16px">
+      <summary>Command list</summary>
+      <p class="muted" style="font-size:13.5px;margin:10px 0">Send these in WhatsApp, usually in <b>Message yourself</b>. Only you can run them.</p>
+      <input id="cmdSearch" type="search" placeholder="Search commands…">
+      <div id="cmdList"></div>
+    </details>
+
+    <h2 class="sec">Need help?</h2>
+    <section class="card contact">
+      <div>
+        <h3>Contact Caxton Technologies</h3>
+        <p>We're happy to help with setup, linking or questions.</p>
+      </div>
+      <div class="contact-links" id="contactLinks"></div>
+    </section>
+
+    <h2 class="sec">Account</h2>
+    <section class="card">
+      <p class="muted" style="margin:0;font-size:13.5px">Deleting your account unlinks every number and erases all stored sessions and settings. This can't be undone.</p>
+      <button id="deleteBtn" type="button" class="btn danger" style="margin-top:12px">Delete my account and data</button>
+    </section>
+  </main>
+  <footer id="footer"></footer>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) { if (kid == null || kid === false) continue; el.append(kid.nodeType ? kid : document.createTextNode(kid)); }
+  return el;
+}
+let CFG = { phone: '0798033844', phoneIntl: '254798033844', email: 'caxtontechnologies291@gmail.com', company: 'Caxton Technologies', maxNumbers: 5 };
+
+const FEATURES = [
+  ['autoview', 'View statuses', 'Marks contacts’ statuses as seen'],
+  ['autolike', 'Auto-like statuses', 'Reacts to statuses with your emoji'],
+  ['savestatus', 'Save status to DM', 'Copies statuses into your own chat'],
+  ['antidelete', 'Anti-delete', 'Sends deleted messages to your own chat'],
+  ['alwaysonline', 'Always online', 'Keeps your presence as online'],
+  ['autoread', 'Auto-read messages', 'Marks incoming messages as read (blue ticks)'],
+  ['autotyping', 'Auto-typing', 'Shows “typing…” when someone messages you'],
+  ['autorecording', 'Auto-recording', 'Shows “recording…” when someone messages you'],
+];
+
+let toastTimer;
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg; t.className = bad ? 'bad' : ''; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+
+async function api(path, body, method) {
+  const m = method || (body === undefined ? 'GET' : 'POST');
+  const res = await fetch('/api/' + path, {
+    method: m,
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: res.status, data });
+  return data;
+}
+
+function show(view) {
+  $('authView').classList.toggle('hidden', view !== 'auth');
+  $('appView').classList.toggle('hidden', view !== 'app');
+}
+
+/* ===================== AUTH ===================== */
+let mode = 'login', pendingEmail = '', resendAt = 0, resendTimer = null;
+
+function setMode(m) {
+  mode = m;
+  $('tabLogin').classList.toggle('on', m === 'login');
+  $('tabSignup').classList.toggle('on', m === 'signup');
+  $('termsBox').classList.toggle('hidden', m !== 'signup');
+  $('authBtn').textContent = m === 'login' ? 'Log in' : 'Create account';
+  $('password').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  $('authErr').textContent = '';
+}
+$('tabLogin').onclick = () => setMode('login');
+$('tabSignup').onclick = () => setMode('signup');
+
+function showOtpStep(email, cooldownSec = 60) {
+  pendingEmail = email;
+  $('otpEmail').textContent = email;
+  $('otp').value = ''; $('otpErr').textContent = '';
+  $('stepForm').classList.add('hidden'); $('stepOtp').classList.remove('hidden');
+  startResendTimer(cooldownSec);
+  $('otp').focus();
+}
+function showFormStep() { $('stepOtp').classList.add('hidden'); $('stepForm').classList.remove('hidden'); clearInterval(resendTimer); }
+function startResendTimer(sec) {
+  resendAt = Date.now() + sec * 1000;
+  clearInterval(resendTimer);
+  const tick = () => {
+    const left = Math.ceil((resendAt - Date.now()) / 1000);
+    $('resendBtn').disabled = left > 0;
+    $('resendBtn').textContent = left > 0 ? `Resend code in ${left}s` : 'Resend code';
+    if (left <= 0) clearInterval(resendTimer);
+  };
+  tick(); resendTimer = setInterval(tick, 500);
+}
+
+$('authBtn').onclick = async () => {
+  $('authErr').textContent = '';
+  $('authBtn').disabled = true;
+  try {
+    const body = { email: $('email').value, password: $('password').value, consent: $('consent').checked };
+    const r = await api(mode, body);
+    if (r.needsVerification) showOtpStep(r.email);
+    else await refresh();
+  } catch (e) {
+    if (e.data?.needsVerification) showOtpStep(e.data.email);
+    else $('authErr').textContent = e.message;
+  }
+  $('authBtn').disabled = false;
+};
+['email', 'password'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('authBtn').click(); }));
+
+$('verifyBtn').onclick = async () => {
+  $('otpErr').textContent = '';
+  $('verifyBtn').disabled = true;
+  try { await api('verify', { email: pendingEmail, code: $('otp').value }); showFormStep(); await refresh(); }
+  catch (e) { $('otpErr').textContent = e.message; }
+  $('verifyBtn').disabled = false;
+};
+$('otp').addEventListener('input', () => { $('otp').value = $('otp').value.replace(/\D/g, '').slice(0, 6); if ($('otp').value.length === 6) $('verifyBtn').click(); });
+$('resendBtn').onclick = async () => {
+  $('otpErr').textContent = '';
+  try { await api('resend-otp', { email: pendingEmail }); startResendTimer(60); toast('A new code is on its way.'); }
+  catch (e) { $('otpErr').textContent = e.message; }
+};
+$('changeEmailBtn').onclick = showFormStep;
+$('logoutBtn').onclick = async () => { await api('logout', {}); stopPoll(); resetApp(); show('auth'); };
+
+$('deleteBtn').onclick = async () => {
+  if (!confirm('Delete your account and ALL stored session data? This cannot be undone.')) return;
+  await api('delete-account', {}); stopPoll(); resetApp(); show('auth');
+};
+
+/* ===================== NUMBER CARDS ===================== */
+const cards = new Map(); // id -> card object
+let firstConnectedId = null, cmdKey = '';
+
+const STATUS = {
+  connected: ['Connected', 'ok'], awaiting_code: ['Waiting for code', 'warn'], connecting: ['Connecting…', 'warn'],
+  error: ['Needs attention', 'bad'], unlinked: ['Not linked', ''],
+};
+
+function makeCard(n) {
+  const c = { id: n.id, open: false, sig: '' };
+  c.dot = h('span', { class: 'wa-dot' });
+  c.phone = h('b');
+  c.badge = h('span', { class: 'badge' });
+  c.settingsBtn = h('button', { type: 'button', class: 'btn ghost sm' }, 'Settings');
+  c.removeBtn = h('button', { type: 'button', class: 'btn danger sm' }, 'Remove');
+  c.status = h('div', { class: 'num-status' });
+  c.panel = h('div', { class: 'panel hidden' });
+  c.toggles = {};
+
+  FEATURES.forEach(([key, title, desc]) => {
+    const input = h('input', { type: 'checkbox' });
+    input.onchange = () => api(`numbers/${n.id}/settings`, { key, value: input.checked }, 'POST').catch((e) => { toast(e.message, true); input.checked = !input.checked; });
+    c.toggles[key] = input;
+    c.panel.append(h('div', { class: 'row' },
+      h('div', {}, title, h('small', {}, desc)),
+      h('label', { class: 'switch' }, input, h('span', { class: 'slider' }))));
+  });
+  c.emoji = h('input', { type: 'text', class: 'mini', maxlength: '8' });
+  c.emoji.onchange = () => { const v = c.emoji.value.trim(); if (v) api(`numbers/${n.id}/settings`, { key: 'likeEmoji', value: v }).catch((e) => toast(e.message, true)); };
+  c.prefix = h('input', { type: 'text', class: 'mini', maxlength: '2' });
+  c.prefix.onchange = async () => {
+    try { await api(`numbers/${n.id}/settings`, { key: 'prefix', value: c.prefix.value.trim() }); toast('Prefix updated'); cmdKey = ''; }
+    catch { toast('Prefix must be 1–2 symbols (no letters or numbers).', true); }
+  };
+  c.panel.append(
+    h('div', { class: 'row' }, h('div', {}, 'Like emoji', h('small', {}, 'Used by auto-like on statuses')), c.emoji),
+    h('div', { class: 'row' }, h('div', {}, 'Command prefix', h('small', {}, 'Symbol before commands, e.g. . or !')), c.prefix));
+
+  c.settingsBtn.onclick = () => { c.open = !c.open; c.panel.classList.toggle('hidden', !c.open); c.settingsBtn.textContent = c.open ? 'Hide settings' : 'Settings'; };
+  c.removeBtn.onclick = async () => {
+    if (!confirm('Remove this number? The bot will stop and the number will be unlinked from Caxton MD Bot.')) return;
+    try { await api(`numbers/${n.id}`, {}, 'DELETE'); await refresh(); } catch (e) { toast(e.message, true); }
+  };
+
+  c.el = h('div', { class: 'card num' },
+    h('div', { class: 'num-head' },
+      h('div', { class: 'num-title' }, c.dot, c.phone, c.badge),
+      h('div', { class: 'num-actions' }, c.settingsBtn, c.removeBtn)),
+    c.status, c.panel);
+  return c;
+}
+
+function updateCard(c, n) {
+  const [label, cls] = STATUS[n.status] || STATUS.unlinked;
+  c.phone.textContent = n.phone;
+  c.badge.textContent = label;
+  c.badge.className = 'badge ' + cls;
+  c.el.classList.toggle('connected', n.status === 'connected');
+  const connected = n.status === 'connected';
+  c.settingsBtn.classList.toggle('hidden', !connected);
+  c.panel.classList.toggle('hidden', !(connected && c.open));
+
+  const on = FEATURES.filter(([k]) => n.settings[k]).length;
+  const sig = [n.status, n.code, n.error, connected ? on + n.settings.prefix : ''].join('|');
+  if (sig !== c.sig) {
+    c.sig = sig;
+    c.status.textContent = '';
+    if (n.status === 'awaiting_code' && n.code) {
+      const code = n.code.length === 8 ? n.code.slice(0, 4) + '-' + n.code.slice(4) : n.code;
+      c.status.append(
+        h('div', { class: 'muted' }, 'Enter this code in WhatsApp on that phone:'),
+        h('div', { class: 'code' }, code),
+        h('ol', { class: 'steps' },
+          h('li', {}, 'Open WhatsApp, go to Settings → Linked devices'),
+          h('li', {}, 'Tap Link a device, then “Link with phone number instead”'),
+          h('li', {}, 'Type the code above (it expires in 3 minutes)')));
+    } else if (n.status === 'connecting') {
+      c.status.append(h('span', { class: 'muted' }, 'Connecting to WhatsApp…'));
+    } else if (connected) {
+      c.status.append(h('span', { class: 'muted' }, `${on} of ${FEATURES.length} features on · prefix “${n.settings.prefix}” · send ${n.settings.prefix}menu in WhatsApp`));
+    } else {
+      if (n.error) c.status.append(h('div', { class: 'err', style: 'margin:0 0 8px' }, n.error));
+      else c.status.append(h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'This number is not linked yet.'));
+      const b = h('button', { type: 'button', class: 'btn sm' }, 'Get new code');
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = 'Requesting…';
+        try { await api(`numbers/${n.id}/relink`, {}); await refresh(); } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Get new code'; }
+      };
+      c.status.append(b);
+    }
+  }
+  if (connected) {
+    FEATURES.forEach(([k]) => { if (document.activeElement !== c.toggles[k]) c.toggles[k].checked = !!n.settings[k]; });
+    if (document.activeElement !== c.emoji) c.emoji.value = n.settings.likeEmoji;
+    if (document.activeElement !== c.prefix) c.prefix.value = n.settings.prefix;
+  }
+}
+
+function render(me) {
+  $('who').textContent = me.email;
+  $('adminLink').classList.toggle('hidden', !me.isAdmin);
+  const list = $('numbers');
+  const seen = new Set();
+  me.numbers.forEach((n) => {
+    seen.add(n.id);
+    let c = cards.get(n.id);
+    if (!c) { c = makeCard(n); cards.set(n.id, c); list.append(c.el); }
+    updateCard(c, n);
+  });
+  for (const [id, c] of cards) if (!seen.has(id)) { c.el.remove(); cards.delete(id); }
+
+  const connected = me.numbers.filter((n) => n.status === 'connected');
+  $('emptyBox').classList.toggle('hidden', me.numbers.length > 0);
+  $('stNumbers').textContent = me.numbers.length;
+  $('stOnline').textContent = connected.length;
+  $('stFeatures').textContent = connected.reduce((sum, n) => sum + FEATURES.filter(([k]) => n.settings[k]).length, 0);
+
+  const full = me.numbers.length >= me.maxNumbers;
+  $('addBtn').disabled = full; $('phone').disabled = full;
+  $('slots').textContent = `(${me.numbers.length} of ${me.maxNumbers} used)`;
+
+  const first = connected[0] || me.numbers[0];
+  const key = first ? first.id + (first.settings?.prefix || '.') : '';
+  if (key !== cmdKey) { cmdKey = key; loadCommands(first?.id); }
+}
+
+$('addBtn').onclick = async () => {
+  $('addErr').textContent = '';
+  $('addBtn').disabled = true; $('addBtn').textContent = 'Requesting code…';
+  try {
+    await api('numbers', { phone: $('phone').value });
+    $('phone').value = '';
+    await refresh();
+    $('numbers').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) { $('addErr').textContent = e.message; }
+  $('addBtn').disabled = false; $('addBtn').textContent = 'Get pairing code';
+};
+$('phone').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('addBtn').click(); });
+
+/* ===================== COMMANDS ===================== */
+let allGroups = [];
+async function loadCommands(numberId) {
+  try {
+    allGroups = await api('commands' + (numberId ? '?number=' + encodeURIComponent(numberId) : ''));
+    drawCommands();
+    const first = allGroups[0]?.commands[0]?.usage || '.menu';
+    $('menuHint').textContent = first;
+  } catch {}
+}
+function drawCommands() {
+  const q = $('cmdSearch').value.trim().toLowerCase();
+  const box = $('cmdList');
+  box.textContent = '';
+  allGroups.forEach((g) => {
+    const cmds = g.commands.filter((c) => !q || c.usage.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q));
+    if (!cmds.length) return;
+    box.append(h('div', { class: 'cmdcat' }, `${g.icon} ${g.category}`));
+    cmds.forEach((c) => box.append(h('div', { class: 'cmd' }, h('code', {}, c.usage), h('span', {}, c.desc))));
+  });
+  if (!box.children.length) box.append(h('p', { class: 'muted' }, 'No commands match your search.'));
+}
+$('cmdSearch').addEventListener('input', drawCommands);
+
+/* ===================== STARTUP ===================== */
+let pollTimer = null, busy = false;
+function startPoll() { if (!pollTimer) pollTimer = setInterval(refresh, 3000); }
+function stopPoll() { clearInterval(pollTimer); pollTimer = null; }
+function resetApp() { cards.forEach((c) => c.el.remove()); cards.clear(); cmdKey = ''; $('menuHint').textContent = '.menu'; }
+
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  try {
+    const me = await api('me');
+    show('app'); render(me); startPoll();
+  } catch (e) {
+    if (e.status === 401) { stopPoll(); show('auth'); }
+    else if (e.status === 403 && e.data?.suspended) { stopPoll(); resetApp(); show('auth'); $('authErr').textContent = e.message; }
+  }
+  busy = false;
+}
+
+function fillContact() {
+  const tel = '+' + CFG.phoneIntl;
+  $('authContact').textContent = '';
+  $('authContact').append(`Need help? Call or WhatsApp ${CFG.phone} · `, h('a', { href: 'mailto:' + CFG.email }, CFG.email));
+  $('contactLinks').append(
+    h('a', { class: 'pill', href: 'tel:' + tel }, '📞 ' + CFG.phone),
+    h('a', { class: 'pill green', href: 'https://wa.me/' + CFG.phoneIntl, target: '_blank', rel: 'noopener' }, '💬 WhatsApp us'),
+    h('a', { class: 'pill', href: 'mailto:' + CFG.email }, '✉️ ' + CFG.email));
+  $('footer').textContent = `Powered by ${CFG.company} · ${CFG.phone} · ${CFG.email}`;
+}
+
+(async () => {
+  try { CFG = { ...CFG, ...(await api('config')) }; $('tagline').textContent = CFG.tagline || $('tagline').textContent; } catch {}
+  fillContact();
+  setMode('login');
+  refresh();
+})();
+</script>
+</body>
+</html>

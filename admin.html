@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Caxton MD Bot</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#050b1f">
+<link rel="icon" type="image/png" href="/favicon-64.png">
+<style>
+  :root {
+    --bg:#050b1f; --bg2:#0b1a42; --card:#0d1b3d; --card2:#10224d; --text:#eaf2ff; --muted:#93a8d1;
+    --brand:#1da1ff; --brand2:#00e0ff; --line:#1c3166; --ok:#25d366; --danger:#ff6b6b; --warn:#ffb020;
+    --shadow:0 10px 30px rgba(0,0,0,.35); color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#eef4ff; --bg2:#d9e7ff; --card:#ffffff; --card2:#f3f7ff; --text:#0b1a3a; --muted:#566a93;
+      --brand:#0a7de0; --brand2:#0099cc; --line:#d3e0f7; --ok:#14a44d; --danger:#d64545; --warn:#b97700;
+      --shadow:0 10px 30px rgba(20,60,130,.12); color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); min-height:100vh; line-height:1.45;
+    background: radial-gradient(1000px 500px at 50% -120px, var(--bg2), var(--bg)) fixed, var(--bg); }
+  .hidden { display:none !important; }
+  h2 { margin:0; font-size:18px; }
+  a { color: var(--brand2); }
+  .muted { color: var(--muted); }
+  input[type=text], input[type=search], select, textarea {
+    width:100%; padding: 11px 13px; border:1px solid var(--line); border-radius: 12px; background: var(--card2); color: var(--text); font-size:14px; outline:none; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--brand); }
+  .btn { cursor:pointer; border:0; border-radius:10px; padding: 9px 14px; font-size:13px; font-weight:700; color:#fff; background: linear-gradient(135deg, var(--brand), var(--brand2)); }
+  .btn.ghost { background:transparent; color: var(--text); border:1px solid var(--line); }
+  .btn.warn { background:transparent; color: var(--warn); border:1px solid var(--warn); }
+  .btn.danger { background:transparent; color: var(--danger); border:1px solid var(--danger); }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+  .badge { display:inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight:700; background: var(--card2); color: var(--muted); border:1px solid var(--line); }
+  .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+  .badge.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+  .badge.brand { color: var(--brand2); border-color: color-mix(in srgb, var(--brand2) 50%, transparent); }
+
+  .bar { position: sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 16px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand img { width:40px; height:40px; border-radius:50%; border:1px solid var(--line); }
+  .brand b { display:block; font-size:15px; } .brand small { color: var(--muted); font-size:11px; }
+  .bar-actions { display:flex; gap:8px; }
+  .bar-actions a { text-decoration:none; display:inline-block; }
+  .wrap { max-width: 980px; margin:0 auto; padding: 18px 16px 40px; }
+  .sec { margin: 28px 0 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+
+  .gate { max-width: 420px; margin: 80px auto; text-align:center; padding: 0 16px; }
+  .gate img { width:120px; height:120px; border-radius:50%; }
+
+  .stats { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+  .stat { text-align:center; padding: 14px 8px; }
+  .stat b { display:block; font-size:24px; color: var(--brand2); }
+  .stat span { font-size:12px; color: var(--muted); }
+
+  .user { margin-bottom: 10px; }
+  .u-head { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start; }
+  .u-email { font-weight:700; word-break: break-all; }
+  .u-meta { font-size:12.5px; color: var(--muted); margin-top:3px; }
+  .u-badges { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .u-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .u-nums { margin-top:12px; border-top:1px solid var(--line); padding-top:6px; }
+  .u-num { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .u-num:last-child { border-bottom:0; }
+  .u-num code { font-size:13.5px; }
+  .reason { margin-top:8px; font-size:13px; color: var(--warn); }
+
+  .two { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 6px 5px 10px; border:1px solid var(--line); border-radius:99px; font-size:12.5px; background: var(--card2); }
+  .chip button { border:0; background:transparent; color: var(--muted); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .add-block { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .add-block select { width:auto; } .add-block input { flex:1; min-width: 160px; }
+
+  .log { font-size:13px; }
+  .log div { padding:7px 0; border-bottom:1px solid var(--line); }
+  .log div:last-child { border-bottom:0; }
+
+  dialog { border:1px solid var(--line); border-radius:16px; background: var(--card); color: var(--text); padding:20px; width:min(420px, 92vw); box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin:0 0 6px; }
+  dialog .row { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+  dialog label.chk { display:flex; gap:8px; align-items:flex-start; font-size:13px; margin-top:12px; color: var(--muted); }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background: var(--card); border:1px solid var(--line); padding:10px 16px; border-radius:12px; z-index:50; font-size:14px; box-shadow: var(--shadow); }
+  #toast.bad { border-color: var(--danger); color: var(--danger); }
+  .switch { position:relative; width:44px; height:25px; flex:none; margin:0; display:inline-block; }
+  .switch input { opacity:0; width:0; height:0; position:absolute; }
+  .slider { position:absolute; inset:0; background: var(--line); border-radius:25px; transition:.2s; cursor:pointer; }
+  .slider:before { content:""; position:absolute; height:19px; width:19px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+  .switch input:checked + .slider { background: linear-gradient(135deg, var(--brand), var(--brand2)); }
+  .switch input:checked + .slider:before { transform: translateX(19px); }
+  dialog.wide { width:min(660px, 94vw); max-height: 92vh; overflow:auto; }
+  label.f { display:block; font-size:12.5px; color: var(--muted); margin: 12px 0 4px; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .help { font-size:12px; color: var(--muted); margin-top:5px; line-height:1.5; }
+  .help code { background: var(--card2); padding:1px 5px; border-radius:6px; font-size:11.5px; }
+  pre.preview { white-space:pre-wrap; word-break:break-word; background: var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0 0; font-size:13.5px; font-family: inherit; }
+  .err { color: var(--danger); font-size:13.5px; min-height:18px; margin-top:8px; }
+  details.bi { margin-top:12px; }
+  details.bi summary { cursor:pointer; font-weight:700; font-size:14px; }
+  .bi-cat { font-size:12px; font-weight:800; color: var(--brand2); text-transform:uppercase; letter-spacing:.5px; margin:14px 0 2px; }
+  .bi-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  .bi-row small { display:block; color: var(--muted); font-size:12px; }
+  footer { text-align:center; color: var(--muted); font-size:12.5px; padding: 0 16px 30px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- shown when not allowed -->
+<div id="gate" class="gate hidden">
+  <img src="/logo.png" alt="Caxton MD Bot">
+  <h2 style="margin-top:16px" id="gateTitle">Admin area</h2>
+  <p class="muted" id="gateMsg"></p>
+  <p><a href="/">Go to the dashboard / log in</a></p>
+</div>
+
+<div id="app" class="hidden">
+  <header class="bar">
+    <div class="brand"><img src="/logo.png" alt=""><div><b>Caxton MD Bot</b><small>Admin console</small></div></div>
+    <div class="bar-actions">
+      <a class="btn ghost" href="/">My dashboard</a>
+      <button class="btn ghost" id="refreshBtn" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="stats" id="stats"></section>
+
+    <div class="sec"><h2>Users</h2><div style="flex:1;min-width:200px;max-width:340px"><input id="search" type="search" placeholder="Search by email or phone number…"></div></div>
+    <div id="users"></div>
+
+    <div class="sec"><h2>Bot features</h2><button class="btn" id="addCmdBtn" type="button">+ Add command</button></div>
+    <div class="card">
+      <p class="muted" style="margin:0 0 6px;font-size:13.5px">Create your own commands with no coding. They go live for every linked number right away (no restart) and appear in <b>.menu</b>, <b>.help</b> and every user's dashboard.</p>
+      <div id="customList"></div>
+      <details class="bi">
+        <summary>Built-in commands <span class="muted" style="font-weight:400">(turn any off for everyone)</span></summary>
+        <div id="builtinList"></div>
+      </details>
+    </div>
+
+    <div class="sec"><h2>Blocklist</h2></div>
+    <div class="card">
+      <p class="muted" style="margin:0;font-size:13.5px">Blocked emails can't sign up again and blocked numbers can't be linked. Removing a user with “block” adds them here automatically.</p>
+      <div class="two" style="margin-top:12px">
+        <div><b style="font-size:14px">Emails</b><div class="chips" id="blockedEmails"></div></div>
+        <div><b style="font-size:14px">Phone numbers</b><div class="chips" id="blockedPhones"></div></div>
+      </div>
+      <div class="add-block">
+        <select id="blockType"><option value="emails">Email</option><option value="phones">Phone</option></select>
+        <input id="blockValue" type="text" placeholder="abuser@example.com or 2547XXXXXXXX">
+        <button class="btn danger" id="blockBtn" type="button">Block</button>
+      </div>
+    </div>
+
+    <div class="sec"><h2>Recent admin activity</h2></div>
+    <div class="card log" id="audit"></div>
+  </main>
+  <footer>Powered by Caxton Technologies · 0798033844 · caxtontechnologies291@gmail.com</footer>
+</div>
+
+<dialog id="editor" class="wide">
+  <h3 id="edTitle">Add a command</h3>
+  <label class="f" for="ed_example">Start from an example (optional)</label>
+  <select id="ed_example">
+    <option value="">— none —</option>
+    <option value="rules">Text: group rules</option>
+    <option value="hello">Text: friendly greeting with the time</option>
+    <option value="weather">Lookup: weather for a city</option>
+    <option value="dadjoke">Lookup: random joke</option>
+    <option value="cat">Image: random cat picture</option>
+  </select>
+
+  <div class="grid2">
+    <div><label class="f" for="ed_name">Command name</label><input id="ed_name" type="text" maxlength="20" placeholder="weather" autocapitalize="off"></div>
+    <div><label class="f" for="ed_aliases">Other names (optional, comma separated)</label><input id="ed_aliases" type="text" placeholder="wx, forecast"></div>
+  </div>
+  <div class="grid2">
+    <div><label class="f" for="ed_type">What should it do?</label>
+      <select id="ed_type">
+        <option value="text">Send a text reply</option>
+        <option value="image">Send a picture</option>
+        <option value="api">Look something up on the web</option>
+      </select></div>
+    <div><label class="f" for="ed_category">Menu section</label><select id="ed_category"></select></div>
+  </div>
+  <label class="f" for="ed_desc">Short description (shown in the menu and help)</label>
+  <input id="ed_desc" type="text" maxlength="120" placeholder="Get the weather for a city">
+  <div class="grid2">
+    <div><label class="f" for="ed_usage">How it is typed (shown in the menu)</label><input id="ed_usage" type="text" maxlength="60" placeholder="weather <city>"></div>
+    <div><label class="f">&nbsp;</label><label style="display:flex;gap:8px;align-items:center;font-size:13.5px;padding:10px 0"><input type="checkbox" id="ed_needs"> Needs text after the command</label></div>
+  </div>
+
+  <div id="rowApi" class="hidden"><label class="f" for="ed_api">Web address to fetch (https only)</label>
+    <input id="ed_api" type="text" maxlength="500" placeholder="https://wttr.in/{args}?format=3">
+    <div class="help">Use <code>{args}</code> where the user's text goes. Only public addresses are allowed. Answers are limited to 8 seconds and 200 KB.</div></div>
+  <div id="rowImage" class="hidden"><label class="f" for="ed_image">Picture link (https)</label>
+    <input id="ed_image" type="text" maxlength="500" placeholder="https://example.com/picture.jpg"></div>
+
+  <label class="f" for="ed_reply" id="edReplyLabel">Reply message</label>
+  <textarea id="ed_reply" rows="4" maxlength="2000" placeholder="Hello {args}! It is {time}."></textarea>
+  <div class="help">You can use: <code>{args}</code> what the user typed · <code>{prefix}</code> · <code>{date}</code> · <code>{time}</code> · <code>{me}</code> the owner's number · <code>{pick:one|two|three}</code> random choice · for lookups: <code>{text}</code> the whole answer or <code>{json.field.name}</code> a field from a JSON answer.</div>
+
+  <label class="f" for="ed_test">Try it: what a user would type after the command</label>
+  <div style="display:flex;gap:8px"><input id="ed_test" type="text" placeholder="nairobi"><button class="btn ghost" id="edPreviewBtn" type="button">Preview</button></div>
+  <pre id="edPreview" class="preview hidden"></pre>
+
+  <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-top:14px"><input type="checkbox" id="ed_enabled" checked> Turn this command on</label>
+  <div class="err" id="edErr"></div>
+  <div class="row"><button class="btn ghost" id="edCancel" type="button">Cancel</button><button class="btn" id="edSave" type="button">Save command</button></div>
+</dialog>
+
+<dialog id="dlg">
+  <h3 id="dlgTitle"></h3>
+  <p class="muted" id="dlgText" style="margin:0;font-size:14px"></p>
+  <textarea id="dlgReason" rows="2" maxlength="200" placeholder="Reason (optional, shown to the user)" class="hidden" style="margin-top:12px"></textarea>
+  <label class="chk hidden" id="dlgBlockRow"><input type="checkbox" id="dlgBlock"> <span id="dlgBlockText">Also block this email and their numbers from signing up or linking again</span></label>
+  <div class="row"><button class="btn ghost" id="dlgCancel" type="button">Cancel</button><button class="btn" id="dlgOk" type="button">Confirm</button></div>
+</dialog>
+<div id="toast" class="hidden"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el[k] = v; else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) { if (kid == null || kid === false) continue; el.append(kid.nodeType ? kid : document.createTextNode(kid)); }
+  return el;
+}
+let toastTimer;
+function toast(msg, bad) {
+  const t = $('toast'); t.textContent = msg; t.className = bad ? 'bad' : ''; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+}
+async function api(path, body, method) {
+  const m = method || (body === undefined ? 'GET' : 'POST');
+  const res = await fetch('/api/' + path, { method: m, headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: res.status });
+  return data;
+}
+const fmtDate = (d) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'never');
+const fmtUptime = (s) => { const d = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `${d}d ${hh}h` : hh ? `${hh}h ${m}m` : `${m}m`; };
+
+/* ---------- confirm dialog ---------- */
+function ask({ title, text, reason, block, blockText, okText, danger }) {
+  return new Promise((resolve) => {
+    $('dlgTitle').textContent = title; $('dlgText').textContent = text;
+    $('dlgReason').value = ''; $('dlgReason').classList.toggle('hidden', !reason);
+    $('dlgBlock').checked = false; $('dlgBlockRow').classList.toggle('hidden', !block);
+    if (blockText) $('dlgBlockText').textContent = blockText;
+    $('dlgOk').textContent = okText || 'Confirm';
+    $('dlgOk').className = 'btn' + (danger ? ' danger' : '');
+    const done = (ok) => { $('dlg').close(); resolve(ok ? { reason: $('dlgReason').value.trim(), block: $('dlgBlock').checked } : null); };
+    $('dlgOk').onclick = () => done(true);
+    $('dlgCancel').onclick = () => done(false);
+    $('dlg').oncancel = () => resolve(null);
+    $('dlg').showModal();
+  });
+}
+
+/* ---------- stats ---------- */
+async function loadStats() {
+  const s = await api('admin/stats');
+  const items = [
+    ['Users', s.users], ['Verified', s.verified], ['Awaiting email code', s.unverified], ['Suspended', s.suspended],
+    ['Numbers linked', s.numbers], ['Connected now', `${s.connected}/${s.maxSessions}`], ['Server memory', s.memoryMb + ' MB'], ['Uptime', fmtUptime(s.uptimeSec)],
+  ];
+  const box = $('stats'); box.textContent = '';
+  items.forEach(([label, val]) => box.append(h('div', { class: 'card stat' }, h('b', {}, String(val)), h('span', {}, label))));
+}
+
+/* ---------- users ---------- */
+const open = new Set();
+async function loadUsers() {
+  const q = $('search').value.trim();
+  const users = await api('admin/users' + (q ? '?q=' + encodeURIComponent(q) : ''));
+  const box = $('users'); box.textContent = '';
+  if (!users.length) { box.append(h('div', { class: 'card muted' }, q ? 'No users match your search.' : 'No users yet.')); return; }
+  users.forEach((u) => box.append(userCard(u)));
+}
+
+function userCard(u) {
+  const badges = h('div', { class: 'u-badges' });
+  if (u.isAdmin) badges.append(h('span', { class: 'badge brand' }, 'Admin'));
+  badges.append(h('span', { class: 'badge ' + (u.verified ? 'ok' : 'warn') }, u.verified ? 'Email verified' : 'Not verified'));
+  if (u.suspended) badges.append(h('span', { class: 'badge bad' }, 'Suspended'));
+  badges.append(h('span', { class: 'badge' }, `${u.numbers.length} number${u.numbers.length === 1 ? '' : 's'}`));
+
+  const actions = h('div', { class: 'u-actions' });
+  if (u.numbers.length) {
+    const t = h('button', { class: 'btn ghost', type: 'button' }, open.has(u.id) ? 'Hide numbers' : 'Numbers');
+    t.onclick = () => { open.has(u.id) ? open.delete(u.id) : open.add(u.id); loadUsers(); };
+    actions.append(t);
+  }
+  if (!u.isAdmin) {
+    if (u.suspended) {
+      const b = h('button', { class: 'btn', type: 'button' }, 'Unsuspend');
+      b.onclick = async () => { try { await api(`admin/users/${u.id}/unsuspend`, {}); toast('User restored'); refreshAll(); } catch (e) { toast(e.message, true); } };
+      actions.append(b);
+    } else {
+      const b = h('button', { class: 'btn warn', type: 'button' }, 'Suspend');
+      b.onclick = async () => {
+        const r = await ask({ title: 'Suspend this user?', text: `${u.email} will be logged out and all their bots stop immediately. You can restore them later.`, reason: true, okText: 'Suspend' });
+        if (!r) return;
+        try { await api(`admin/users/${u.id}/suspend`, { reason: r.reason }); toast('User suspended'); refreshAll(); } catch (e) { toast(e.message, true); }
+      };
+      actions.append(b);
+    }
+    const d = h('button', { class: 'btn danger', type: 'button' }, 'Delete');
+    d.onclick = async () => {
+      const r = await ask({ title: 'Delete this user?', text: `This permanently removes ${u.email}, unlinks all their numbers and erases their data. It cannot be undone.`, block: true, okText: 'Delete user', danger: true });
+      if (!r) return;
+      try { await api(`admin/users/${u.id}`, { block: r.block }, 'DELETE'); toast('User deleted'); refreshAll(); } catch (e) { toast(e.message, true); }
+    };
+    actions.append(d);
+  }
+
+  const card = h('div', { class: 'card user' },
+    h('div', { class: 'u-head' },
+      h('div', {},
+        h('div', { class: 'u-email' }, u.email),
+        h('div', { class: 'u-meta' }, `Joined ${fmtDate(u.createdAt)} · Last login ${fmtDate(u.lastLoginAt)}`),
+        badges),
+      actions));
+  if (u.suspended && u.suspendReason) card.append(h('div', { class: 'reason' }, 'Reason: ' + u.suspendReason));
+
+  if (open.has(u.id)) {
+    const nums = h('div', { class: 'u-nums' });
+    u.numbers.forEach((n) => {
+      const row = h('div', { class: 'u-num' },
+        h('div', {}, h('code', {}, n.phone), ' ', h('span', { class: 'badge ' + (n.status === 'connected' ? 'ok' : n.status === 'suspended' ? 'bad' : 'warn') }, n.status)));
+      if (!u.isAdmin) {
+        const rm = h('button', { class: 'btn danger', type: 'button' }, 'Remove');
+        rm.onclick = async () => {
+          const r = await ask({ title: 'Remove this number?', text: `${n.phone} will be unlinked and its bot stopped.`, block: true, blockText: 'Also block this number from being linked again', okText: 'Remove number', danger: true });
+          if (!r) return;
+          try { await api(`admin/numbers/${n.id}`, { block: r.block }, 'DELETE'); toast('Number removed'); refreshAll(); } catch (e) { toast(e.message, true); }
+        };
+        row.append(rm);
+      }
+      nums.append(row);
+    });
+    card.append(nums);
+  }
+  return card;
+}
+
+/* ---------- blocklist ---------- */
+async function loadBlocked() {
+  const b = await api('admin/blocked');
+  const draw = (box, type, list) => {
+    box.textContent = '';
+    if (!list.length) box.append(h('span', { class: 'muted', style: 'font-size:13px' }, 'None'));
+    list.forEach((v) => {
+      const x = h('button', { type: 'button', title: 'Unblock' }, '×');
+      x.onclick = async () => { try { await api('admin/blocked', { type, value: v }, 'DELETE'); loadBlocked(); loadAudit(); loadStats(); } catch (e) { toast(e.message, true); } };
+      box.append(h('span', { class: 'chip' }, v, x));
+    });
+  };
+  draw($('blockedEmails'), 'emails', b.emails);
+  draw($('blockedPhones'), 'phones', b.phones);
+}
+$('blockBtn').onclick = async () => {
+  try {
+    await api('admin/blocked', { type: $('blockType').value, value: $('blockValue').value });
+    $('blockValue').value = ''; toast('Blocked'); loadBlocked(); loadAudit(); loadStats();
+  } catch (e) { toast(e.message, true); }
+};
+
+/* ---------- audit ---------- */
+async function loadAudit() {
+  const list = await api('admin/audit');
+  const box = $('audit'); box.textContent = '';
+  if (!list.length) { box.append(h('div', { class: 'muted' }, 'Nothing yet. Admin actions will appear here.')); return; }
+  list.forEach((a) => box.append(h('div', {}, h('b', {}, a.action), ' · ', a.target, a.detail ? ` (${a.detail})` : '', h('div', { class: 'muted', style: 'font-size:12px' }, `${fmtDate(a.at)} by ${a.admin}`))));
+}
+
+/* ---------- bot features ---------- */
+let feat = { categories: [], custom: [], builtins: [] };
+let editingId = null;
+
+function switchEl(checked, onchange) {
+  const input = h('input', { type: 'checkbox' });
+  input.checked = !!checked;
+  input.onchange = () => onchange(input.checked, input);
+  return h('label', { class: 'switch' }, input, h('span', { class: 'slider' }));
+}
+
+async function loadFeatures() { feat = await api('admin/features'); drawFeatures(); }
+
+function drawFeatures() {
+  const box = $('customList'); box.textContent = '';
+  if (!feat.custom.length) box.append(h('div', { class: 'muted', style: 'padding:10px 0;font-size:14px' }, 'No custom commands yet. Click “+ Add command” to create your first one.'));
+  feat.custom.forEach((d) => {
+    const sw = switchEl(d.enabled, async (v, input) => {
+      try { await api(`admin/features/custom/${d.id}/enabled`, { enabled: v }); d.enabled = v; toast(v ? 'Command turned on' : 'Command turned off'); }
+      catch (e) { input.checked = !v; toast(e.message, true); }
+    });
+    const edit = h('button', { class: 'btn ghost', type: 'button' }, 'Edit'); edit.onclick = () => openEditor(d);
+    const del = h('button', { class: 'btn danger', type: 'button' }, 'Delete');
+    del.onclick = async () => {
+      const r = await ask({ title: 'Delete this command?', text: `“${d.name}” will stop working for everyone immediately.`, okText: 'Delete command', danger: true });
+      if (!r) return;
+      try { await api(`admin/features/custom/${d.id}`, {}, 'DELETE'); toast('Command deleted'); loadFeatures(); loadAudit(); } catch (e) { toast(e.message, true); }
+    };
+    box.append(h('div', { class: 'u-num' },
+      h('div', {}, h('code', {}, '.' + d.name), ' ', h('span', { class: 'badge' }, { text: 'text reply', image: 'picture', api: 'web lookup' }[d.type]), ' ', h('span', { class: 'badge' }, d.category),
+        h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:2px' }, d.description)),
+      h('div', { class: 'u-actions' }, sw, edit, del)));
+  });
+
+  const bl = $('builtinList'); bl.textContent = '';
+  feat.categories.forEach((cat) => {
+    const rows = feat.builtins.filter((b) => b.category === cat);
+    if (!rows.length) return;
+    bl.append(h('div', { class: 'bi-cat' }, cat));
+    rows.forEach((b) => {
+      const right = b.protected
+        ? h('span', { class: 'badge' }, 'always on')
+        : switchEl(!b.disabled, async (on, input) => {
+            try { await api('admin/features/builtin', { name: b.name, disabled: !on }); b.disabled = !on; toast(on ? 'Turned on for everyone' : 'Turned off for everyone'); loadAudit(); }
+            catch (e) { input.checked = !on; toast(e.message, true); }
+          });
+      bl.append(h('div', { class: 'bi-row' }, h('div', {}, h('code', {}, '.' + b.usage), h('small', {}, b.desc)), right));
+    });
+  });
+}
+
+const EXAMPLES = {
+  rules: { name: 'rules', type: 'text', category: 'Custom', description: 'Show the group rules', usage: 'rules', needsArgs: false, reply: '📜 *Group rules*\n1. Be respectful\n2. No spam or scams\n3. Keep chats on topic\n\n_Powered by Caxton Technologies_' },
+  hello: { name: 'hello', type: 'text', category: 'Custom', description: 'A friendly greeting', usage: 'hello <name>', needsArgs: false, reply: '👋 Hello {args}! It is {time} on {date}.' },
+  weather: { name: 'weather', type: 'api', category: 'Tools', description: 'Quick weather for a city', usage: 'weather <city>', needsArgs: true, apiUrl: 'https://wttr.in/{args}?format=3', reply: '🌦️ {text}' },
+  dadjoke: { name: 'randomjoke', type: 'api', category: 'Fun', description: 'A random joke from the web', usage: 'randomjoke', needsArgs: false, apiUrl: 'https://official-joke-api.appspot.com/random_joke', reply: '😂 {json.setup}\n\n{json.punchline}' },
+  cat: { name: 'cat', type: 'image', category: 'Fun', description: 'A random cat picture', usage: 'cat', needsArgs: false, imageUrl: 'https://cataas.com/cat', reply: '🐱 Here is a cat for you!' },
+};
+
+function syncEditorType() {
+  const t = $('ed_type').value;
+  $('rowApi').classList.toggle('hidden', t !== 'api');
+  $('rowImage').classList.toggle('hidden', t !== 'image');
+  $('edReplyLabel').textContent = t === 'text' ? 'Reply message' : t === 'image' ? 'Caption under the picture (optional)' : 'Reply (use {text} or {json.field}; leave empty to send the whole answer)';
+}
+$('ed_type').onchange = syncEditorType;
+
+function fillEditor(d) {
+  $('ed_name').value = d.name || '';
+  $('ed_aliases').value = (d.aliases || []).join(', ');
+  $('ed_type').value = d.type || 'text';
+  $('ed_category').value = feat.categories.includes(d.category) ? d.category : 'Custom';
+  $('ed_desc').value = d.description || '';
+  $('ed_usage').value = d.usage && d.usage !== d.name ? d.usage : (d.usage || '');
+  $('ed_needs').checked = !!d.needsArgs;
+  $('ed_api').value = d.apiUrl || '';
+  $('ed_image').value = d.imageUrl || '';
+  $('ed_reply').value = d.reply || '';
+  $('ed_enabled').checked = d.enabled !== false;
+  syncEditorType();
+}
+
+function openEditor(d) {
+  editingId = d ? d.id : null;
+  $('edTitle').textContent = d ? 'Edit command' : 'Add a command';
+  $('ed_category').textContent = '';
+  feat.categories.forEach((c) => $('ed_category').append(h('option', { value: c }, c)));
+  $('ed_example').value = '';
+  $('ed_test').value = '';
+  $('edPreview').classList.add('hidden'); $('edErr').textContent = '';
+  fillEditor(d || { type: 'text', category: 'Custom', enabled: true });
+  $('editor').showModal();
+}
+$('addCmdBtn').onclick = () => openEditor(null);
+$('ed_example').onchange = () => { const ex = EXAMPLES[$('ed_example').value]; if (ex) fillEditor({ ...ex, enabled: true }); };
+$('edCancel').onclick = () => $('editor').close();
+
+function editorBody() {
+  return {
+    name: $('ed_name').value, aliases: $('ed_aliases').value, type: $('ed_type').value, category: $('ed_category').value,
+    description: $('ed_desc').value, usage: $('ed_usage').value, needsArgs: $('ed_needs').checked,
+    apiUrl: $('ed_api').value, imageUrl: $('ed_image').value, reply: $('ed_reply').value, enabled: $('ed_enabled').checked,
+  };
+}
+
+$('edPreviewBtn').onclick = async () => {
+  $('edErr').textContent = '';
+  const b = editorBody();
+  $('edPreviewBtn').disabled = true;
+  try {
+    const r = await api('admin/features/preview', { type: b.type, reply: b.reply, imageUrl: b.imageUrl, apiUrl: b.apiUrl, args: $('ed_test').value });
+    $('edPreview').textContent = (r.imageUrl ? `[Picture: ${r.imageUrl}]\n` : '') + (r.text || '(empty)');
+    $('edPreview').classList.remove('hidden');
+  } catch (e) { $('edErr').textContent = e.message; $('edPreview').classList.add('hidden'); }
+  $('edPreviewBtn').disabled = false;
+};
+
+$('edSave').onclick = async () => {
+  $('edErr').textContent = '';
+  $('edSave').disabled = true;
+  try {
+    if (editingId) await api(`admin/features/custom/${editingId}`, editorBody(), 'PUT');
+    else await api('admin/features/custom', editorBody());
+    $('editor').close(); toast('Command saved. It is live now.');
+    loadFeatures(); loadAudit();
+  } catch (e) { $('edErr').textContent = e.message; }
+  $('edSave').disabled = false;
+};
+
+/* ---------- boot ---------- */
+async function refreshAll() { try { await Promise.all([loadStats(), loadUsers(), loadFeatures(), loadBlocked(), loadAudit()]); } catch (e) { toast(e.message, true); } }
+$('refreshBtn').onclick = refreshAll;
+let st; $('search').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => loadUsers().catch(() => {}), 300); });
+
+(async () => {
+  try {
+    await api('admin/stats');
+    $('app').classList.remove('hidden');
+    await refreshAll();
+    setInterval(() => loadStats().catch(() => {}), 10000);
+  } catch (e) {
+    $('gate').classList.remove('hidden');
+    if (e.status === 401) { $('gateTitle').textContent = 'Please log in'; $('gateMsg').textContent = 'Log in with your admin account first, then come back to this page.'; }
+    else if (e.status === 403) { $('gateTitle').textContent = 'Admins only'; $('gateMsg').textContent = 'This account does not have admin access.'; }
+    else $('gateMsg').textContent = e.message;
+  }
+})();
+</script>
+</body>
+</html>
